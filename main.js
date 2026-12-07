@@ -77,7 +77,14 @@ const isAlready = already.test(checkin.message)
 // A generic message, including an error message with HTTP 200, is not success.
 if (!isAlready && checkin.data.code !== 0) {
 return result(false, 'CHECKIN_REJECTED',
-'Check-in was not confirmed. Review the account in your browser: ' + PAGE_URL)
+'Server code: ' + JSON.stringify(checkin.data.code ?? null) +
+'; message: ' + (() => {
+let message = checkin.message || '(missing message)'
+for (const secret of [text(cookie), text(process.env.NOTIFY)]) {
+if (secret) message = message.split(secret).join('[REDACTED]')
+}
+return message.replace(/(token|cookie|authorization|password|secret)\s*[:=]\s*[^\s;,]+/gi, '$1=[REDACTED]').slice(0, 500)
+})() + '; review: ' + PAGE_URL)
 }
 const outcome = result(true, isAlready ? 'ALREADY_CHECKED_IN' : 'CHECKIN_SUCCESS',
 isAlready ? 'Already checked in today.' : 'Server confirmed check-in success.')
